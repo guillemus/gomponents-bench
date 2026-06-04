@@ -42,11 +42,9 @@ type BenchRow struct {
 
 type benchCase struct {
 	name             string
-	data             BenchPage
 	staticNode       g.Node
 	cachedStaticNode g.Node
 	staticTmpl       *template.Template
-	dynTmpl          *template.Template
 }
 
 var cases = []benchCase{
@@ -57,7 +55,7 @@ var cases = []benchCase{
 
 var sink int
 
-func BenchmarkGomponentsStatic(b *testing.B) {
+func BenchmarkGomponents(b *testing.B) {
 	for _, c := range cases {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
@@ -72,7 +70,7 @@ func BenchmarkGomponentsStatic(b *testing.B) {
 	}
 }
 
-func BenchmarkGomponentsCachedStatic(b *testing.B) {
+func BenchmarkGomponentsStaticComponent(b *testing.B) {
 	for _, c := range cases {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
@@ -87,7 +85,7 @@ func BenchmarkGomponentsCachedStatic(b *testing.B) {
 	}
 }
 
-func BenchmarkHTMLTemplateStatic(b *testing.B) {
+func BenchmarkHTMLTemplate(b *testing.B) {
 	for _, c := range cases {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
@@ -102,72 +100,13 @@ func BenchmarkHTMLTemplateStatic(b *testing.B) {
 	}
 }
 
-func BenchmarkGomponentsDynamic(b *testing.B) {
-	for _, c := range cases {
-		b.Run(c.name, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				var buf bytes.Buffer
-				if err := dynamicPage(c.data).Render(&buf); err != nil {
-					b.Fatal(err)
-				}
-				sink += buf.Len()
-			}
-		})
-	}
-}
-
-func BenchmarkHTMLTemplateDynamic(b *testing.B) {
-	for _, c := range cases {
-		b.Run(c.name, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				var buf bytes.Buffer
-				if err := c.dynTmpl.Execute(&buf, c.data); err != nil {
-					b.Fatal(err)
-				}
-				sink += buf.Len()
-			}
-		})
-	}
-}
-
-func BenchmarkGomponentsDynamicDiscard(b *testing.B) {
-	for _, c := range cases {
-		b.Run(c.name, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if err := dynamicPage(c.data).Render(io.Discard); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
-	}
-}
-
-func BenchmarkHTMLTemplateDynamicDiscard(b *testing.B) {
-	for _, c := range cases {
-		b.Run(c.name, func(b *testing.B) {
-			b.ReportAllocs()
-			for b.Loop() {
-				if err := c.dynTmpl.Execute(io.Discard, c.data); err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
-	}
-}
-
 func newBenchCase(name string, stats, cards, rows int) benchCase {
-	data := makePage(stats, cards, rows)
 	staticNode := staticPage(stats, cards, rows)
 	return benchCase{
 		name:             name,
-		data:             data,
 		staticNode:       staticNode,
 		cachedStaticNode: staticComponent(staticNode),
-		staticTmpl:       template.Must(template.New(name + "Static").Parse(staticTemplate(stats, cards, rows))),
-		dynTmpl:          template.Must(template.New(name + "Dynamic").Parse(dynamicTemplate)),
+		staticTmpl:       template.Must(template.New(name).Parse(staticTemplate(stats, cards, rows))),
 	}
 }
 
@@ -335,77 +274,3 @@ func staticTemplate(statsN, cardsN, rowsN int) string {
 	dynamicPage(makePage(statsN, cardsN, rowsN)).Render(&b)
 	return b.String()
 }
-
-const dynamicTemplate = `<!doctype html>
-<html lang="en">
-<head>
-	<meta charset="utf-8">
-	<title>{{.Title}}</title>
-</head>
-<body>
-	<header>
-		<nav>
-			<a href="/">Home</a>
-			<a href="/reports">Reports</a>
-		</nav>
-		<div>
-			<img src="{{.User.Avatar}}" alt="">
-			<strong>{{.User.Name}}</strong>
-			<span>{{.User.Email}}</span>
-		</div>
-	</header>
-	<main>
-		<section>
-			<h1>{{.Title}}</h1>
-			<p>Server rendered benchmark page.</p>
-		</section>
-		<section class="stats">
-			{{range .Stats}}
-				<article class="{{if .Good}}good{{else}}bad{{end}}">
-					<p>{{.Label}}</p>
-					<strong>{{.Value}}</strong>
-					<span>{{.Delta}}</span>
-				</article>
-			{{end}}
-		</section>
-		<section class="cards">
-			{{range .Cards}}
-				<article class="card {{.Status}}">
-					<h2>{{.Name}}</h2>
-					<p>{{.Description}}</p>
-					<progress value="{{.Progress}}" max="100"></progress>
-					<ul>
-						{{range .Tags}}
-							<li>{{.}}</li>
-						{{end}}
-					</ul>
-				</article>
-			{{end}}
-		</section>
-		<table>
-			<thead>
-				<tr>
-					<th>ID</th>
-					<th>Name</th>
-					<th>Owner</th>
-					<th>State</th>
-					<th>Score</th>
-					<th>Amount</th>
-				</tr>
-			</thead>
-			<tbody>
-				{{range .Rows}}
-					<tr data-state="{{.State}}">
-						<td>{{.ID}}</td>
-						<td>{{.Name}}</td>
-						<td>{{.Owner}}</td>
-						<td>{{.State}}</td>
-						<td>{{.Score}}</td>
-						<td>{{.Amount}}</td>
-					</tr>
-				{{end}}
-			</tbody>
-		</table>
-	</main>
-</body>
-</html>`
