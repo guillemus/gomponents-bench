@@ -1,11 +1,11 @@
 package gomponents_bench
 
 import (
-	"bytes"
 	"fmt"
 	"html/template"
 	"io"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -60,7 +60,7 @@ func BenchmarkGomponents(b *testing.B) {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				var buf bytes.Buffer
+				var buf strings.Builder
 				if err := c.staticNode.Render(&buf); err != nil {
 					b.Fatal(err)
 				}
@@ -75,7 +75,7 @@ func BenchmarkGomponentsStaticComponent(b *testing.B) {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				var buf bytes.Buffer
+				var buf strings.Builder
 				if err := c.cachedStaticNode.Render(&buf); err != nil {
 					b.Fatal(err)
 				}
@@ -90,7 +90,7 @@ func BenchmarkHTMLTemplate(b *testing.B) {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				var buf bytes.Buffer
+				var buf strings.Builder
 				if err := c.staticTmpl.Execute(&buf, nil); err != nil {
 					b.Fatal(err)
 				}
@@ -155,7 +155,7 @@ func staticComponent(n g.Node) g.Node {
 	var renderErr error
 	return g.NodeFunc(func(w io.Writer) error {
 		once.Do(func() {
-			var b bytes.Buffer
+			var b strings.Builder
 			renderErr = n.Render(&b)
 			html = b.String()
 		})
@@ -270,7 +270,7 @@ func table(rows []BenchRow) g.Node {
 }
 
 func staticTemplate(statsN, cardsN, rowsN int) string {
-	var b bytes.Buffer
+	var b strings.Builder
 	dynamicPage(makePage(statsN, cardsN, rowsN)).Render(&b)
 	return b.String()
 }
