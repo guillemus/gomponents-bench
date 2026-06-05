@@ -22,34 +22,34 @@ Approximate averages:
 
 | Case | Size | ns/op | B/op | allocs/op |
 | --- | --- | ---: | ---: | ---: |
-| Gomponents | Small | 3,990 | 4,096 | 8 |
-| Gomponents static component | Small | 220 | 1,840 | 2 |
-| html/template | Small | 287 | 1,968 | 4 |
-| Gomponents | Medium | 20,968 | 32,768 | 11 |
-| Gomponents static component | Medium | 857 | 9,520 | 2 |
-| html/template | Medium | 935 | 9,648 | 4 |
-| Gomponents | Big | 97,786 | 131,072 | 13 |
-| Gomponents static component | Big | 2,900 | 49,200 | 2 |
-| html/template | Big | 3,020 | 49,328 | 4 |
+| Gomponents | Small | 4,525 | 5,408 | 11 |
+| Gomponents static component | Small | 203 | 1,824 | 2 |
+| html/template | Small | 260 | 1,952 | 4 |
+| Gomponents | Medium | 23,759 | 34,336 | 16 |
+| Gomponents static component | Medium | 784 | 9,504 | 2 |
+| html/template | Medium | 865 | 9,632 | 4 |
+| Gomponents | Big | 118,681 | 211,744 | 22 |
+| Gomponents static component | Big | 2,687 | 49,184 | 2 |
+| html/template | Big | 2,893 | 49,312 | 4 |
 
 ## Comparison
 
 Normal gomponents is slower than static `html/template` for static HTML because it still walks the component tree each render:
 
-- Small: `html/template` is about 13.9x faster.
-- Medium: `html/template` is about 22.4x faster.
-- Big: `html/template` is about 32.4x faster.
+- Small: `html/template` is about 17.4x faster.
+- Medium: `html/template` is about 27.5x faster.
+- Big: `html/template` is about 41.0x faster.
 
 `staticComponent` removes that repeated tree-rendering cost by rendering once and writing cached HTML after that. Compared with normal gomponents:
 
-- Small: static component is about 18.1x faster.
-- Medium: static component is about 24.5x faster.
-- Big: static component is about 33.7x faster.
+- Small: static component is about 22.3x faster.
+- Medium: static component is about 30.3x faster.
+- Big: static component is about 44.2x faster.
 
 Against static `html/template`, cached gomponents is slightly faster in this run:
 
-- Small: gomponents static component is about 1.30x faster.
-- Medium: gomponents static component is about 1.09x faster.
-- Big: gomponents static component is about 1.04x faster.
+- Small: gomponents static component is about 1.28x faster.
+- Medium: gomponents static component is about 1.10x faster.
+- Big: gomponents static component is about 1.08x faster.
 
 It also allocates less: 2 allocs/op for cached gomponents vs 4 allocs/op for `html/template`.
